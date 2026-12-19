@@ -457,7 +457,25 @@ let micTarget=null,micBase='';
 function micUI(state){document.querySelectorAll('.mic').forEach(b=>{const live=state==='listening'&&b.dataset.for===micTarget;b.classList.toggle('live',live);b.setAttribute('aria-pressed',live)});
   document.querySelectorAll('.live-hint').forEach(h=>h.textContent='');
   if(state==='listening'&&micTarget){const h=$(micTarget+'-hint');if(h)h.textContent='Lytter … trykk igjen når du er ferdig.'}}
-Promise.resolve(window.claude?.use?.('dictation')).then(d=>{
+// Talegjenkjenning i nettleseren (webappen): samme grensesnitt som Claude-diktering
+function webSpeech(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,fp=()=>{},ff=()=>{},fs=()=>{};
+  return {
+    onPartial:f=>fp=f,onFinal:f=>ff=f,onState:f=>fs=f,
+    start(){return new Promise((res,rej)=>{
+      rec=new SR();rec.lang='nb-NO';rec.interimResults=true;rec.continuous=true;
+      rec.onstart=()=>{fs({state:'listening'});res()};
+      rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)ff({text:r[0].transcript.trim()});else part+=r[0].transcript}if(part)fp({text:part.trim()})};
+      rec.onerror=e=>{fs({state:'idle',reason:e.error});if(e.error==='not-allowed'||e.error==='service-not-allowed')rej({code:'not_granted'})};
+      rec.onend=()=>fs({state:'idle',reason:'stopped'});
+      try{rec.start()}catch(err){rej(err)}
+    })},
+    stop(){try{rec?.stop()}catch(e){}return Promise.resolve()}
+  };
+}
+Promise.resolve(window.claude?.use?.('dictation')).catch(()=>null).then(d=>{
+  d=d||webSpeech();
   if(!d)return;dict=d;
   document.querySelectorAll('.mic').forEach(b=>b.classList.add('ready'));
   d.onPartial(({text})=>{if(micTarget){const el=$(micTarget);el.value=(micBase?micBase+' ':'')+text}});
