@@ -19,7 +19,7 @@ Appen er et verktøy for egenomsorg og stressmestring. Den er ikke medisinsk uts
 ```
 python3 scripts/build.py
 ```
-Mappen kan legges rett på et statisk nettsted med HTTPS (for eksempel Netlify, Vercel eller Cloudflare Pages). Lokalt: `python3 -m http.server` og åpne http://localhost:8000.
+Mappen kan legges rett på et statisk nettsted med HTTPS (oppsettet for Netlify ligger i `netlify.toml`). Lokalt: `python3 -m http.server` og åpne http://localhost:8000.
 
 ## Innstillinger i `src/app.html`
 - `PRICE` – månedspris (590 kr, første måned gratis)
