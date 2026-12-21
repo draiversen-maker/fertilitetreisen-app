@@ -1,7 +1,11 @@
-# Netlify: appen er en statisk side, så ingen byggekommando trengs.
-# index.html bygges lokalt med scripts/build.py og sjekkes inn.
+# Netlify: nettsiden ligger i public/, serverfunksjonene i netlify/functions/.
+# public/index.html bygges lokalt med scripts/build.py og sjekkes inn.
 [build]
-  publish = "."
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
 
 # Service worker skal alltid hentes på nytt, så oppdateringer når brukerne raskt
 [[headers]]
@@ -35,16 +39,3 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), geolocation=(), microphone=(self)"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-
-# Ikke publiser kildefiler og skript
-[[redirects]]
-  from = "/src/*"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/scripts/*"
-  to = "/404.html"
-  status = 404
-  force = true

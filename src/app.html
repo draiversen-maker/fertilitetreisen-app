@@ -394,6 +394,17 @@ const STORE_BUILD = false;
 const SIGNUP_URL = ''; // nettsiden der abonnementet selges
 const PRICE = 590; // kr per måned
 const DAY=864e5, fmtD=t=>new Date(t).toLocaleDateString('nb-NO',{day:'numeric',month:'long'});
+// Ekte Vipps når appen kjører på eget nettsted med serverfunksjoner; ellers simulert (prototype)
+let API=null;
+const REAL=()=>!!(API&&API.configured);
+async function api(path,opts={}){const r=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw Object.assign(new Error(j?.error||r.status),{code:j?.error,status:r.status});return j}
+async function loadMe(){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const j=await api('/api/me',{signal:ctl.signal});API=j?.api?j:null}catch(e){API=null}return API}
+const todayYmd=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function hasAccess(){const s=API?.sub;if(!s)return false;if(s.status==='ACTIVE')return true;return s.status==='STOPPED'&&!!s.accessUntil&&s.accessUntil>=todayYmd()}
+const price=()=>API?.price??PRICE;
+const saveOb=()=>{try{sessionStorage.setItem('dir-ob',JSON.stringify(ob))}catch(e){}};
+const loadOb=()=>{try{const o=JSON.parse(sessionStorage.getItem('dir-ob')||'null');if(o)Object.assign(ob,o,{vipps:null})}catch(e){}};
+const dParse=s=>new Date(s+'T12:00:00');
 function trialEnd(){const d=new Date(S.sub.start);d.setMonth(d.getMonth()+1);return d.getTime()} // legg inn ekte bookinglenker her
 const DISC = `<p><b>Den indre reisen</b> er et verktøy for egenomsorg og stressmestring gjennom et fertilitetsforløp.</p>
 <p>Appen er <b>ikke medisinsk utstyr</b>. Den stiller ikke diagnoser, gir ikke behandlingsråd og erstatter ikke kontakt med lege, klinikk eller annet helsepersonell. Følg alltid rådene fra dem som behandler deg.</p>
@@ -546,7 +557,15 @@ function render(){
   $('sCoach').checked=S.coach;$('sRemind').checked=S.remind&&!S.pause;$('sPause').checked=S.pause;$('sVoice').checked=S.voice;
   $('discText').innerHTML=DISC;
   renderInstall();
-  if(S.sub&&S.user){const end=trialEnd(),trial=Date.now()<end,days=Math.max(0,Math.ceil((end-Date.now())/DAY)),act=S.sub.status==='aktiv';
+  if(REAL()){const u=API.user,s=API.sub;
+    if(!u){$('subCard').style.display='none'}else{
+    $('subCard').style.display='';
+    const act=s?.status==='ACTIVE',trial=act&&s.trial&&s.firstDue&&dParse(s.firstDue)>new Date(),days=trial?Math.max(0,Math.round((dParse(s.firstDue)-Date.now())/DAY)):0;
+    $('subCard').innerHTML=`<h3>Abonnement</h3><p style="margin-bottom:6px"><span class="tag">${act?(trial?'Gratis prøvemåned':'Aktivt'):s?.status==='STOPPED'?'Stoppet':s?.status==='PENDING'?'Venter på godkjenning':'Ingen abonnement'}</span></p>
+    <p>${act?(trial?`${days} dager igjen av gratismåneden. Første trekk ${esc(fmtD(dParse(s.firstDue)))}: ${price()} kr via Vipps.`:`${price()} kr trekkes månedlig via Vipps.${s.nextDue?` Neste trekk ${esc(fmtD(dParse(s.nextDue)))}.`:''}`):hasAccess()?`Du har tilgang til ${esc(fmtD(dParse(s.accessUntil)))}. Ingenting mer trekkes.`:'Start et abonnement for å bruke appen.'}</p>
+    <p class="note">Innlogget med Vipps · ${esc(u.name||'')} · ${esc(u.phone||'')}</p>
+    <div class="row">${act?'<button class="btn ghost" id="subStop">Stopp abonnement</button>':STORE_BUILD?'':'<button class="btn" id="subResume">Start abonnement</button>'}<button class="btn quiet" id="logout">Logg ut</button></div>`}}
+  else if(S.sub&&S.user){const end=trialEnd(),trial=Date.now()<end,days=Math.max(0,Math.ceil((end-Date.now())/DAY)),act=S.sub.status==='aktiv';
     $('subCard').style.display='';
     $('subCard').innerHTML=`<h3>Abonnement</h3><p style="margin-bottom:6px"><span class="tag">${act?(trial?'Gratis prøvemåned':'Aktivt'):'Stoppet'}</span></p>
     <p>${act?(trial?`${days} dager igjen av gratismåneden. Første trekk ${esc(fmtD(end))}: ${PRICE} kr via Vipps.`:`${PRICE} kr trekkes månedlig via Vipps.`):`Du har tilgang til ${esc(fmtD(end))}. Ingenting trekkes.`}</p>
@@ -698,11 +717,17 @@ function onb(){
   if(st===3)h=`${dots}<h1 style="font-size:34px">Hvor er ${ob.spor==='par'?'dere':'du'} nå?</h1><p>Da kan appen foreslå det som passer akkurat nå, og være stillere når det er tungt.</p><div class="choice">${FASER.map(f=>`<button data-obfase="${f.id}" aria-pressed="${ob.fase===f.id}"><b>${f.t}</b><small>${f.e}</small></button>`).join('')}</div><button class="btn" data-ob="next">Neste</button>`;
   if(st===4)h=`${dots}<h1 style="font-size:34px">Før vi starter</h1><div class="disc">${DISC}</div><label style="display:flex;gap:12px;align-items:flex-start"><input type="checkbox" id="obOk" ${ob.ok?'checked':''} style="width:24px;height:24px;flex:none;margin-top:3px"><span>Jeg forstår at appen er for egenomsorg og ikke erstatter helsehjelp.</span></label><button class="btn" data-ob="next" ${ob.ok?'':'disabled style="opacity:.5"'}>Neste</button>`;
   if(st===5&&STORE_BUILD){h=`${dots}<div style="margin-top:auto"></div><h1 style="font-size:34px">Nesten klar</h1><p>Vi fant ikke et aktivt abonnement på denne Vipps-kontoen.</p><p class="note" style="color:#CDBDCB">Har du nettopp startet et abonnement, kan det ta et øyeblikk før det vises.</p><button class="btn" data-ob="subcheck">Sjekk igjen</button>`}
+  else if(st===5&&REAL()&&API.trialAvailable===false){
+    h=`${dots}<div class="eyebrow" style="color:#CDBDCB">Abonnement</div><h1 style="font-size:38px">Velkommen tilbake.</h1>
+    <div class="plan"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:19px">Den indre reisen</b><span><b style="font-family:var(--serif);font-size:30px;font-weight:400">${price()} kr</b> / mnd</span></div>
+    <ul><li>Alle økter, pusteøvelser og forklaringer</li><li>Nye økter og lydspor fortløpende</li><li>Dagbok og humørlogg på telefonen</li></ul></div>
+    <p class="note" style="color:#CDBDCB">Du har allerede brukt gratismåneden. Du godkjenner en fast betaling i Vipps, og kan stoppe når som helst.</p>
+    <button class="vipps" data-ob="sub">Start abonnement med <b>Vipps</b></button>`}
   else if(st===5){const end=new Date();end.setMonth(end.getMonth()+1);
     h=`${dots}<div class="eyebrow" style="color:#CDBDCB">Abonnement</div><h1 style="font-size:38px">Første måned er gratis.</h1>
-    <div class="plan"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:19px">Den indre reisen</b><span><b style="font-family:var(--serif);font-size:30px;font-weight:400">${PRICE} kr</b> / mnd</span></div>
+    <div class="plan"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:19px">Den indre reisen</b><span><b style="font-family:var(--serif);font-size:30px;font-weight:400">${price()} kr</b> / mnd</span></div>
     <ul><li>Alle økter, pusteøvelser og forklaringer</li><li>Nye økter og lydspor fortløpende</li><li>Dagbok og humørlogg på telefonen</li></ul>
-    <div class="steps2"><div><b>I dag</b><span>Gratis måned starter</span></div><div><b>${fmtD(end-3*DAY)}</b><span>Vi minner deg på det</span></div><div><b>${fmtD(end)}</b><span>Første trekk, ${PRICE} kr</span></div></div></div>
+    <div class="steps2"><div><b>I dag</b><span>Gratis måned starter</span></div><div><b>${fmtD(end-3*DAY)}</b><span>Vi minner deg på det</span></div><div><b>${fmtD(end)}</b><span>Første trekk, ${price()} kr</span></div></div></div>
     <p class="note" style="color:#CDBDCB">Du godkjenner en fast betaling i Vipps. Ingenting trekkes før prøvemåneden er over. Du kan stoppe når som helst i Vipps eller i appen, og da trekkes det ingenting.</p>
     ${ob.vipps==='subwait'?`<div class="disc"><b>Prototype:</b> I den ferdige appen åpnes Vipps her, og du godkjenner avtalen der.<div class="row" style="margin-top:12px"><button class="btn" data-ob="subok">Godkjenn (simulert)</button></div></div>`:`<button class="vipps" data-ob="sub">Start gratis måned med <b>Vipps</b></button>`}
     `}
@@ -714,10 +739,10 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;
   const d=t.dataset;
   if(d.ob==='next'){ob.step++;onb()}
-  else if(d.ob==='vipps'){ob.vipps='wait';onb()}
+  else if(d.ob==='vipps'){if(REAL()){saveOb();location.href='/api/login'}else{ob.vipps='wait';onb()}}
   else if(d.ob==='vippsok'){ob.vipps=null;S.user={name:'Kari Nordmann',phone:'+47 ••• •• 123',via:'Vipps'};save();ob.step++;onb()}
-  else if(d.ob==='subcheck'){toast('Prototype: i butikkversjonen sjekkes abonnementet mot serveren')}
-  else if(d.ob==='sub'){ob.vipps='subwait';onb()}
+  else if(d.ob==='subcheck'){if(REAL()){loadMe().then(afterLogin)}else toast('Prototype: i butikkversjonen sjekkes abonnementet mot serveren')}
+  else if(d.ob==='sub'){if(REAL()){t.disabled=true;saveOb();api('/api/subscribe',{method:'POST',body:'{}'}).then(r=>{location.href=r.url}).catch(e=>{t.disabled=false;toast(e.code==='not_logged_in'?'Logg inn med Vipps først':'Fikk ikke kontakt med Vipps. Prøv igjen.');if(e.code==='not_logged_in'){ob.step=1;onb()}})}else{ob.vipps='subwait';onb()}}
   else if(d.ob==='subok'){ob.vipps=null;S.sub={start:Date.now(),status:'aktiv'};Object.assign(S,{onb:true,spor:ob.spor,fase:ob.fase});save();$('onb').classList.remove('on');render();location.hash='#idag';route();toast('Velkommen. Første måned er gratis.')}
   else if(d.obspor){ob.spor=d.obspor;onb()}
   else if(d.obfase){ob.fase=d.obfase;onb()}
@@ -744,6 +769,9 @@ document.addEventListener('click',e=>{
   else if(t.id==='doInstall'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderInstall()})}
   else if(t.id==='hideInstall'){S.installHide=true;save();renderInstall();toast('Du finner veiledningen i Innstillinger')}
   else if(t.id==='restart'){ob={step:0,spor:S.spor,fase:S.fase,ok:false};onb()}
+  else if(t.id==='subStop'&&REAL()){if(t.dataset.sure){t.disabled=true;api('/api/stop',{method:'POST',body:'{}'}).then(()=>loadMe()).then(()=>{render();toast('Abonnementet er stoppet. Ingenting mer trekkes.')}).catch(()=>{t.disabled=false;toast('Fikk ikke stoppet abonnementet. Prøv igjen.')})}else{t.dataset.sure=1;t.textContent='Trykk igjen for å stoppe'}}
+  else if(t.id==='subResume'&&REAL()){ob.step=5;onb()}
+  else if(t.id==='logout'&&REAL()){api('/api/logout',{method:'POST',body:'{}'}).finally(()=>{try{sessionStorage.removeItem('dir-ob')}catch(e){}location.hash='';location.reload()})}
   else if(t.id==='subStop'){if(t.dataset.sure){S.sub.status='stoppet';save();render();toast('Abonnementet er stoppet')}else{t.dataset.sure=1;t.textContent='Trykk igjen for å stoppe'}}
   else if(t.id==='subResume'){S.sub={start:S.sub?.start||Date.now(),status:'aktiv'};save();render();toast('Abonnementet er aktivt igjen')}
   else if(t.id==='logout'){S.user=null;S.onb=false;save();ob={step:1,spor:S.spor,fase:S.fase,ok:false};onb()}
@@ -768,9 +796,21 @@ const boot=(data)=>{
   if(data?.route&&!location.hash)location.hash=data.route;
   if(data?.draft){$('jText').value=data.draft;draft=data.draft}
   render();route();
-  if(!S.onb)onb();
-  else if(!S.user||!S.sub){ob.step=1;onb()}
+  loadMe().then(()=>{
+    if(!REAL()){if(!S.onb)onb();else if(!S.user||!S.sub){ob.step=1;onb()}return}
+    render();afterLogin();
+  });
 };
+const RESULT={'innlogget':'Du er logget inn med Vipps','vipps-avbrutt':'Innloggingen ble avbrutt','vipps-feil':'Noe gikk galt med Vipps. Prøv igjen.','abonnement-ok':'Velkommen. Abonnementet er klart.','abonnement-avbrutt':'Abonnementet ble ikke startet'};
+function afterLogin(){
+  const r=location.hash.slice(1);
+  if(RESULT[r]){toast(RESULT[r]);history.replaceState(null,'',location.pathname+'#idag');route()}
+  loadOb();
+  if(!API.user){if(S.onb)ob.step=1;onb();return}
+  if(hasAccess()){S.onb=true;Object.assign(S,{spor:ob.spor||S.spor,fase:ob.fase||S.fase});save();try{sessionStorage.removeItem('dir-ob')}catch(e){}$('onb').classList.remove('on');render();return}
+  if(S.onb||ob.step>=5)ob.step=5;else if(ob.step<2)ob.step=2;
+  onb();
+}
 window.claude?.hot?.snapshot?.(()=>({route:location.hash,draft}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
