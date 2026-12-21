@@ -155,6 +155,32 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:600}
 .steps2 span{color:#E3D6E1}
 .install{border-color:var(--acc)}
 .howto{padding-left:1.3em;margin:8px 0 4px}.howto li{margin-bottom:6px}
+.art{position:relative;overflow:hidden;border-radius:20px;background:var(--soft)}
+.art svg{display:block;width:100%;height:100%}
+.art .done{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#fff;color:var(--ok);display:grid;place-items:center;box-shadow:0 1px 4px #0002}
+.today{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:12px}
+.today .art{aspect-ratio:1;border-radius:24px}
+.today h2{margin-bottom:.2em}.today p{margin:0}
+.shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;margin:0 -20px;padding:2px 20px 10px;scrollbar-width:none}
+.shelf::-webkit-scrollbar{display:none}
+.tile{flex:none;width:148px;scroll-snap-align:start;text-decoration:none;color:inherit;display:grid;gap:4px}
+.tile .art{aspect-ratio:4/5}
+.tile b{font-weight:500;font-size:15px;line-height:1.3}
+.tile small{color:var(--mute);font-size:13px}
+.libh{font-size:22px;margin:26px 0 12px}
+.libcard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;color:inherit;padding:10px;margin:0 -10px 6px;border-radius:24px}
+.libcard:hover{background:var(--card)}
+.libcard .art{aspect-ratio:1;border-radius:20px}
+.libcard b{display:block;font-weight:500;font-size:17px;line-height:1.3}
+.libcard p{margin:2px 0 4px;font-size:15px;color:var(--mute);line-height:1.45}
+.libcard small{font-size:13px;color:var(--mute)}
+.favmark{color:#B04A5A;vertical-align:-4px}.favmark svg{width:15px;height:15px}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:14px}
+.prog span{display:block;height:100%;background:var(--acc);border-radius:6px}
+.modhero{position:relative;margin:4px 0 18px}
+.modhero .art{aspect-ratio:16/9;border-radius:28px}
+.favbtn{position:absolute;right:12px;top:12px;width:48px;height:48px;border-radius:50%;border:0;background:#ffffffd9;color:#9b8a99;display:grid;place-items:center;box-shadow:0 2px 10px #0002}
+.favbtn[aria-pressed=true]{color:#B04A5A}
 .proto{font-size:12px;color:var(--mute);text-align:center;margin:26px 0 8px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:40;max-width:90vw}
 .toast.on{opacity:1}
@@ -186,7 +212,6 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:600}
       <div id="needOut"></div>
     </div>
 
-    <div class="card install" id="installCard" hidden></div>
     <div class="card feature" id="todayCard"></div>
 
     <div class="sec"><h2>Hvordan har du det?</h2></div>
@@ -195,15 +220,17 @@ nav.tabs a[aria-current=page]{color:var(--acc);font-weight:600}
       <p class="note" id="moodNote" style="margin:12px 0 0">Bare for deg. Lagres kun på denne telefonen.</p>
     </div>
 
+    <div id="favSec" hidden><div class="sec"><h2>Dine favoritter</h2></div><div class="shelf" id="favs"></div></div>
     <div class="sec"><h2>Til deg nå</h2><a href="#reisen" class="note">Se alle</a></div>
-    <div class="list" id="forYou"></div>
+    <div class="shelf" id="forYou"></div>
+    <div class="card install" id="installCard" hidden style="margin-top:18px"></div>
     <p class="proto">Prototype · ikke medisinsk utstyr · se <a href="#innstillinger">om appen</a></p>
   </section>
 
   <!-- REISEN -->
   <section class="view" id="v-reisen">
     <div style="padding-top:8px"><div class="eyebrow">Bibliotek</div><h1>Den indre reisen</h1>
-    <p class="note">Tolv korte økter for ro, avspenning og selvaksept. Velg det som passer deg i dag.</p></div>
+    <p class="note" id="libIntro">Korte økter for ro, avspenning og selvaksept, for deg alene eller dere to. Velg det som passer deg i dag.</p><div id="libProgress"></div></div>
     <div class="pills" id="libFilter" style="margin:16px 0"></div>
     <div class="list" id="lib"></div>
   </section>
@@ -312,79 +339,79 @@ const SPOR = [
   {id:'mann',label:'Mann',sub:'Jeg står i dette, også når det ikke synes'},
   {id:'par',label:'Par',sub:'Vi vil bruke appen sammen'}
 ];
-const META = {
- 1:{s:'kjerne',min:'8–16 min',kind:'Hvile',breath:null,short:'Dyp hvile når kroppen er sliten og tankene ikke vil slippe.'},
- 2:{s:'kjerne',min:'8 min',kind:'Refleksjon',short:'Å løsne grepet om utfallet, og kjenne at du er nok.'},
- 3:{s:'kjerne',min:'10 min',kind:'Tanker',short:'Når tankene kverner. Legg dem på et blad og la dem flyte.'},
- 4:{s:'kjerne',min:'5 min',kind:'Selvmedfølelse',short:'Vær like snill mot deg selv som mot en god venn.'},
- 5:{s:'kjerne',min:'3–5 min',kind:'Pust',breath:'anker',short:'Ro på fem minutter, på venterommet eller i bilen.'},
- 6:{s:'mann',min:'6 min',kind:'Pust',breath:'boks',short:'Boks-pust: samme teknikk som brukes for å hente seg inn under press.'},
- 7:{s:'mann',min:'10–15 min',kind:'Bevegelse',short:'Ro i bevegelse. Hør den mens du går.'},
- 8:{s:'mann',min:'10 min',kind:'Skriveøvelse',write:true,short:'Skill det du kan påvirke fra det du ikke kan.'},
- 9:{s:'mann',min:'6 min',kind:'Fortelling',short:'Hvordan har du det? Ikke hun. Du.'},
- 10:{s:'par',min:'5–7 min',kind:'Sammen',breath:'anker',short:'Finn en felles pust, uten å si noe.'},
- 11:{s:'par',min:'15 min',kind:'Samtale',write:true,short:'Ti minutter i uka: oss mot problemet.'},
- 12:{s:'par',min:'10 min',kind:'Sammen',short:'Enkel, trygg nærhet uten krav.'}
-};
-const SHORT_TITLE = {1:'Dyp hvile',2:'Å slippe taket og være nok',3:'Blader på en elv',4:'Den vennlige pausen',5:'Pusteanker',6:'Boks-pust',7:'Gåmeditasjon',8:'Det du styrer',9:'Den tause byrden',10:'Pust i takt',11:'Ukas innsjekk',12:'Trygg berøring'};
+const META = Object.fromEntries(MODS.map(m=>[m.n,{s:m.s,min:m.min,kind:m.kind,breath:m.breath,write:m.write,short:m.desc}]));
+const SHORT_TITLE = Object.fromEntries(MODS.map(m=>[m.n,m.short]));
 
 const FASER = [
  {id:'F0',t:'Vi prøver selv',e:'Prøver å bli gravide på egen hånd',
   hva:'Mange prøver lenge før de søker hjelp. Måned for måned veksler det mellom håp og skuffelse, og hverdagen kan bli styrt av syklus og timing.',
   kjenne:['Håp som stiger og faller hver måned','At nærhet blir til et prosjekt','Å kjenne seg alene når andre rundt blir gravide'],
-  mods:[8,12,4],sporsmal:['Når bør vi be om en utredning?','Hva kan vi selv gjøre som faktisk betyr noe?'],
+  mods:[8,15,13,12,20,4],sporsmal:['Når bør vi be om en utredning?','Hva kan vi selv gjøre som faktisk betyr noe?'],
   hero:'Det er lov å ønske seg noe så sterkt.'},
  {id:'F1',t:'Utredning',e:'Undersøkelser for å finne ut hva som skjer',
   hva:'Utredningen er en kartlegging hos lege eller klinikk, ofte med blodprøver, ultralyd og sædprøve. Den gir grunnlag for å vurdere hva som kan være riktig vei videre.',
   kjenne:['Mye som er uavklart','Venting på svar','Skyld eller skam, selv om det ikke er noens feil'],
-  mods:[8,3,1],sporsmal:['Hva betyr svarene for oss?','Hvilke muligheter har vi videre?','Hvem kan vi kontakte mellom timene?'],
+  mods:[8,3,16,15,1],sporsmal:['Hva betyr svarene for oss?','Hvilke muligheter har vi videre?','Hvem kan vi kontakte mellom timene?'],
   hero:'Mye er uavklart nå. Det er nok å ta ett steg om gangen.'},
  {id:'F2',t:'Hormonbehandling',e:'Sprøyter og kontroller',
   hva:'I denne fasen får mange hormoner, ofte som sprøyter, for å stimulere eggstokkene. Underveis er det kontroller med ultralyd og iblant blodprøver.',
   kjenne:['At hverdagen styres av klokkeslett og sprøyter','Svingende humør','Spenning før hver kontroll'],
-  mods:[5,4,12],sporsmal:['Hva gjør jeg hvis jeg glemmer en dose?','Hvem ringer jeg hvis jeg blir usikker?'],
+  mods:[5,4,17,21,12],sporsmal:['Hva gjør jeg hvis jeg glemmer en dose?','Hvem ringer jeg hvis jeg blir usikker?'],
   hero:'Alt handler om kropp og timing nå. Gi deg selv litt rom.'},
  {id:'F3',t:'Egguthenting',e:'Dagen eggene hentes ut',
   hva:'Eggene hentes ut på klinikken, som regel med smertestillende eller lett bedøvelse. Mange trenger å ta det med ro resten av dagen.',
   kjenne:['Nervøsitet før inngrepet','Sårbarhet og tretthet etterpå','Spenning foran tallene'],
-  mods:[6,4,1],sporsmal:['Hva kan jeg forvente etterpå?','Når får vi vite mer?'],
+  mods:[6,21,4,1],sporsmal:['Hva kan jeg forvente etterpå?','Når får vi vite mer?'],
   hero:'Ta det stegvis i dag. Hvile er en del av det.'},
  {id:'F4',t:'Befruktning',e:'Dagene i laboratoriet',
   hva:'Eggene og sædcellene samles i laboratoriet. De neste dagene følger klinikken med på utviklingen og gir beskjed underveis.',
   kjenne:['At tankene maler på tall','At telefonen kjennes tung å ta','Uro som bygger seg opp'],
-  mods:[3,5,10],sporsmal:['Når og hvordan får vi beskjed?','Hva betyr tallene for oss?'],
+  mods:[3,5,18,10],sporsmal:['Når og hvordan får vi beskjed?','Hva betyr tallene for oss?'],
   hero:'Tankene maler kanskje. De trenger ikke styre deg.'},
  {id:'F5',t:'Tilbakesetting',e:'Embryoet settes tilbake',
   hva:'Et embryo settes tilbake i livmoren. Det er et kort inngrep, og for mange en stor og følelsesladet dag.',
   kjenne:['Håp og frykt på samme tid','Et ønske om å «gjøre alt riktig»'],
-  mods:[10,1,4],sporsmal:['Er det noe jeg bør eller ikke bør gjøre etterpå?'],
+  mods:[10,14,1,4],sporsmal:['Er det noe jeg bør eller ikke bør gjøre etterpå?'],
   hero:'En stor dag. Det er lov å bare være i den.'},
  {id:'F6',t:'Ventetiden',e:'Dagene før graviditetstesten',
   hva:'Så kommer ventingen før graviditetstesten. Klinikken sier når testen skal tas. For mange er dette den tyngste delen.',
   kjenne:['At tiden går sakte','Å lete etter tegn i kroppen','Søvnløse netter'],
-  mods:[3,7,5,1,11],sporsmal:['Når og hvordan skal testen tas?','Hvem kan jeg snakke med i ventetiden?'],
+  mods:[3,14,7,5,18,13,11,1],sporsmal:['Når og hvordan skal testen tas?','Hvem kan jeg snakke med i ventetiden?'],
   hero:'Ventingen er tung. Du trenger ikke bære den alene.'},
  {id:'F7',t:'Prøvesvar',e:'Dagen svaret kommer',
   hva:'Svaret kommer, enten fra en test hjemme eller fra klinikken. Uansett utfall er det en dag mange husker.',
   kjenne:['Uro fra du våkner','Behov for å skjerme seg'],
-  mods:[5,10],sporsmal:['Hva skjer videre ved de ulike svarene?'],
+  mods:[5,18,10,21],sporsmal:['Hva skjer videre ved de ulike svarene?'],
   hero:'Uansett hva dagen bringer: ta et rolig øyeblikk først.'},
  {id:'F8a',t:'Positivt svar',e:'Graviditet',
   hva:'Et positivt svar er en stor glede, og ofte også starten på en ny type venting. Klinikken gir deg råd om oppfølgingen videre.',
   kjenne:['Glede blandet med redsel','Å ikke tørre å glede seg helt'],
-  mods:[2,1],sporsmal:['Hvordan blir oppfølgingen videre?'],
+  mods:[2,1,20],sporsmal:['Hvordan blir oppfølgingen videre?'],
   hero:'Gratulerer. Det er lov å kjenne alt på en gang.'},
  {id:'F8b',t:'Negativt svar',e:'Det ble ikke graviditet denne gangen',
   hva:'Et negativt svar kan kjennes som et tap. Det finnes ingen riktig måte å reagere på. Klinikken kan snakke med deg om veien videre når du er klar.',
   kjenne:['Sorg','Tomhet eller sinne','Behov for å trekke seg unna'],
-  mods:[4,9],sporsmal:['Hva kan vi lære av dette forsøket?','Når kan vi snakke om veien videre?'],
+  mods:[22,4,9,19],sporsmal:['Hva kan vi lære av dette forsøket?','Når kan vi snakke om veien videre?'],
   hero:'Vi er her når du er klar. Ingenting må skje nå.', quiet:true},
  {id:'F9',t:'Mellom forsøk',e:'Pause før et nytt forsøk',
   hva:'Mellom forsøk trenger både kropp og sinn tid til å hente seg inn. Det er også tid for å snakke sammen om hva dere ønsker videre.',
   kjenne:['Utmattelse','Usikkerhet om å prøve igjen','Ønske om et normalt liv en stund'],
-  mods:[11,2,7],sporsmal:['Hvor lenge bør vi vente før neste forsøk?'],
+  mods:[11,19,20,2,7],sporsmal:['Hvor lenge bør vi vente før neste forsøk?'],
   hero:'Det er lov å hente seg inn. Pause er også en del av reisen.'}
 ];
+const HERO_SPOR = {
+ F0:{mann:'Du står i dette du også, selv når det ikke synes.',par:'Dere ønsker dere det samme. Ta vare på hverandre underveis.'},
+ F1:{mann:'Svarene gjelder dere begge. Det er lov å kjenne på det.',par:'Mye er uavklart. Ta ett steg om gangen, sammen.'},
+ F2:{mann:'Du kan ikke ta sprøytene for henne, men du kan være der.',par:'Alt handler om kropp og timing nå. Husk at dere er et lag.'},
+ F3:{mann:'En stor dag for dere begge. Ro først, så kjøreturen.',par:'Ta dagen stegvis, og gi hverandre hvile i kveld.'},
+ F4:{mann:'Tallene kommer. De sier ingenting om hvem du er.',par:'Ventingen på tall er tung. Del den, så blir den lettere.'},
+ F5:{mann:'En dag full av håp. Det er lov å kjenne alt på en gang.',par:'En stor dag. Pust sammen før dere drar.'},
+ F6:{mann:'Ventingen er tung for deg også. Du trenger ikke være stødig hele tiden.',par:'Ventingen er tung. Dere trenger ikke bære den hver for dere.'},
+ F7:{mann:'Uansett svar: ta et rolig øyeblikk først.',par:'Uansett svar: ta et rolig øyeblikk sammen først.'},
+ F8a:{mann:'Gratulerer. Glede og redsel kan komme samtidig.',par:'Gratulerer. Det er lov å kjenne alt på en gang.'},
+ F8b:{mann:'Vi er her når du er klar. Din sorg teller også.',par:'Vi er her når dere er klare. Dere kan sørge ulikt.'},
+ F9:{mann:'Pause er også en del av reisen. Hent deg inn.',par:'Pause er også en del av reisen. Finn tilbake til hverandre.'}
+};
 const MOODS = ['Tungt','Urolig','Sånn passe','Roligere','Godt'];
 const PROMPTS = ['Hva fyller deg i dag?','Hva var tungt denne uka, og hva var godt?','Hva ville du sagt til en venn i din situasjon?','Hva kan du påvirke i dag, og hva kan du la ligge?','Hva trenger du fra noen rundt deg?','Hva er du takknemlig for, selv om det er lite?'];
 const HELP = [['113','Akutt fare for liv og helse'],['116 117','Legevakt'],['116 123','Mental Helse hjelpetelefon, døgnåpen'],['22 40 00 40','Kirkens SOS, døgnåpen']];
@@ -414,9 +441,10 @@ const DISC = `<p><b>Den indre reisen</b> er et verktøy for egenomsorg og stress
 
 // ---------- state ----------
 const KEY='dir-proto-v1';
-const def={onb:false,user:null,sub:null,spor:'kvinne',fase:'F6',coach:true,remind:true,pause:false,voice:true,moods:[],journal:[],prompt:0};
+const def={fav:[],done:{},onb:false,user:null,sub:null,spor:'kvinne',fase:'F6',coach:true,remind:true,pause:false,voice:true,moods:[],journal:[],prompt:0};
 let S=Object.assign({},def);
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.fav=Array.isArray(S.fav)?S.fav:[];S.done=S.done&&typeof S.done==='object'?S.done:{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -522,25 +550,52 @@ addEventListener('hashchange',route);
 document.addEventListener('click',e=>{if(e.target.closest('[data-back]')){history.length>1?history.back():(location.hash=prevRoute)}});
 
 // ---------- render ----------
+// Bilde per økt: myke former i sporets farger, formen viser typen økt
+const ART_COL={kjerne:['#7A4E77','#C99BC4','#F3E6F0'],mann:['#2E6E6B','#8CC7BF','#E3F2EF'],par:['#746A9C','#B4A9DE','#EDEAF7']};
+let artId=0;
+function art(n){
+  const id='g'+(++artId);
+  const m=META[n],[a,b,c]=ART_COL[m.s]||ART_COL.kjerne,k=m.kind.toLowerCase(),r=(n*37)%100;
+  let s='';
+  if(/pust|uro|forberedelse/.test(k))s=`<circle cx="50" cy="52" r="30" fill="${b}" opacity=".55"/><circle cx="50" cy="52" r="20" fill="${b}" opacity=".75"/><circle cx="50" cy="52" r="9" fill="#fff" opacity=".9"/>`;
+  else if(/hvile|tanker/.test(k))s=`<path d="M0 62 Q25 ${48+r%10} 50 62 T100 62 V100 H0Z" fill="${b}" opacity=".6"/><path d="M0 74 Q25 ${64+r%8} 50 74 T100 74 V100 H0Z" fill="${b}" opacity=".85"/><circle cx="${30+r%40}" cy="30" r="9" fill="#fff" opacity=".85"/>`;
+  else if(/sammen|samtale/.test(k))s=`<circle cx="40" cy="52" r="24" fill="${b}" opacity=".7"/><circle cx="60" cy="52" r="24" fill="#fff" opacity=".45"/>`;
+  else if(/bevegelse/.test(k))s=`<path d="M10 80 C30 40, 60 90, 90 30" stroke="${b}" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="90" cy="30" r="7" fill="#fff"/>`;
+  else if(/sorg|følelser|selvmedfølelse/.test(k))s=`<path d="M50 78 C20 58 22 30 40 30 C46 30 50 36 50 40 C50 36 54 30 60 30 C78 30 80 58 50 78Z" fill="${b}" opacity=".8"/>`;
+  else s=`<rect x="24" y="26" width="52" height="52" rx="26" fill="${b}" opacity=".6"/><rect x="36" y="38" width="28" height="28" rx="14" fill="#fff" opacity=".7"/>`;
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="${id}" cx="30%" cy="25%" r="90%"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></radialGradient></defs><rect width="100" height="100" fill="url(#${id})"/>${s}</svg>`;
+}
+const HEART='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></svg>';
+const CHECK='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
+const tile=n=>{const m=META[n];return `<a class="tile" href="#modul-${n}"><div class="art">${art(n)}${S.done[n]?`<span class="done" title="Fullført">${CHECK}</span>`:''}</div><b>${esc(SHORT_TITLE[n])}</b><small>${esc(m.kind)} · ${esc(m.min)}</small></a>`};
+const SPOR_NAVN={kjerne:'For alle',mann:'For menn',par:'For par'};
 const modItem=n=>{const m=META[n];return `<a class="item" href="#modul-${n}" style="text-decoration:none;color:inherit"><span class="dot">${n}</span><span><b>${esc(SHORT_TITLE[n])}</b><small>${esc(m.kind)} · ${esc(m.min)}</small></span></a>`};
 function sorted(){const order={kvinne:['kjerne','par','mann'],mann:['mann','kjerne','par'],par:['par','kjerne','mann']}[S.spor];return MODS.map(m=>m.n).sort((a,b)=>order.indexOf(META[a].s)-order.indexOf(META[b].s)||a-b)}
 let libF='alle';
 function render(){
   document.body.dataset.spor=S.spor;
   const f=fase();
-  $('h-eyebrow').textContent=f.t;
-  $('h-title').textContent=f.hero;
+  const hr=new Date().getHours();
+  $('h-eyebrow').textContent=`${hr<5?'God natt':hr<10?'God morgen':hr<18?'Hei':'God kveld'} · ${f.t}`;
+  $('h-title').textContent=HERO_SPOR[f.id]?.[S.spor]||f.hero;
   $('h-text').textContent=f.quiet?'Her er det ingen påminnelser eller forslag du må følge. Bare ro, når du vil ha det.':'Ta det du trenger, i ditt eget tempo. Små pauser teller.';
-  const top=f.mods[(new Date().getDate())%f.mods.length], m=META[top];
-  $('todayCard').innerHTML=`<div class="eyebrow">Dagens forslag · ${esc(m.min)}</div><h2>${esc(SHORT_TITLE[top])}</h2><p>${esc(m.short)}</p><div class="row"><a class="btn" href="#modul-${top}">Start</a>${m.breath?`<button class="btn ghost" data-breath="${m.breath}">Bare pust</button>`:''}</div>`;
-  $('forYou').innerHTML=f.mods.filter(n=>n!==top).concat(sorted().filter(n=>!f.mods.includes(n)).slice(0,2)).map(modItem).join('');
+  const fit=f.mods.filter(n=>META[n].s==='kjerne'||META[n].s===S.spor||(S.spor==='par'&&META[n].s!=='mann')||(S.spor==='kvinne'&&META[n].s==='par'));
+  const pool=fit.length?fit:f.mods, top=pool[(new Date().getDate())%pool.length], m=META[top];
+  $('todayCard').innerHTML=`<div class="today"><div class="art">${art(top)}</div><div><div class="eyebrow">Dagens forslag · ${esc(m.min)}</div><h2>${esc(SHORT_TITLE[top])}</h2><p>${esc(m.short)}</p></div></div><div class="row"><a class="btn" href="#modul-${top}">Start</a>${m.breath?`<button class="btn ghost" data-breath="${m.breath}">Bare pust</button>`:''}</div>`;
+  $('forYou').innerHTML=pool.filter(n=>n!==top).concat(f.mods.filter(n=>!pool.includes(n)&&n!==top)).slice(0,5).map(tile).join('');
+  $('favSec').hidden=!S.fav.length;$('favs').innerHTML=S.fav.map(tile).join('');
   const today=new Date().toDateString(),tm=S.moods.find(x=>new Date(x.d).toDateString()===today&&x.k==='dag');
   $('moodToday').innerHTML=MOODS.map((w,i)=>`<button data-mood="${i}" aria-pressed="${tm?.v===i}"><i style="opacity:${.25+i*.18}"></i>${w}</button>`).join('');
   $('moodNote').textContent=tm?`Takk. ${tm.v<2?'Det er lov å ha det tungt. Kanskje en kort pusteøkt kan hjelpe?':'Godt at du sjekker inn med deg selv.'}`:'Bare for deg. Lagres kun på denne telefonen.';
   // bibliotek
-  const F=[['alle','Alle'],['kjerne','For alle'],['mann','For menn'],['par','For par']];
+  const F=[['alle','Alle'],['kjerne','For alle'],['mann','For menn'],['par','For par'],['fav','Favoritter']];
   $('libFilter').innerHTML=F.map(([k,l])=>`<button class="pill" data-lib="${k}" aria-pressed="${libF===k}">${l}</button>`).join('');
-  $('lib').innerHTML=sorted().filter(n=>libF==='alle'||META[n].s===libF).map(n=>{const mm=META[n];return `<a class="item" href="#modul-${n}" style="text-decoration:none;color:inherit"><span class="dot">${n}</span><span><b>${esc(SHORT_TITLE[n])}</b><small>${esc(mm.short)}</small><br><span class="tag">${esc(mm.kind)}</span><span class="tag">${esc(mm.min)}</span></span></a>`}).join('');
+  const libItem=n=>{const mm=META[n];return `<a class="libcard" href="#modul-${n}"><div class="art">${art(n)}${S.done[n]?`<span class="done" title="Fullført">${CHECK}</span>`:''}</div><div><b>${esc(SHORT_TITLE[n])}</b><p>${esc(mm.short)}</p><small>${esc(mm.kind)} · ${esc(mm.min)}${S.fav.includes(n)?' · <span class="favmark">'+HEART+'</span>':''}</small></div></a>`};
+  const order={kvinne:['kjerne','par','mann'],mann:['mann','kjerne','par'],par:['par','kjerne','mann']}[S.spor];
+  const doneN=MODS.filter(m=>S.done[m.n]).length;
+  $('libProgress').innerHTML=`<div class="prog"><span style="width:${Math.round(doneN/MODS.length*100)}%"></span></div><p class="note" style="margin:6px 0 0">${doneN} av ${MODS.length} økter prøvd${doneN?'. Fint.':''}</p>`;
+  $('lib').innerHTML=libF==='fav'?(S.fav.length?S.fav.map(libItem).join(''):'<p class="note">Trykk på hjertet på en økt for å samle favorittene dine her.</p>')
+    :order.filter(s=>libF==='alle'||libF===s).map(s=>`<h3 class="libh">${SPOR_NAVN[s]}</h3>`+MODS.filter(m=>m.s===s).map(m=>libItem(m.n)).join('')).join('');
   // prosess
   $('steps').innerHTML=FASER.map(x=>`<li><a class="item${x.id===S.fase?' now':''}" href="#fase-${x.id}" style="text-decoration:none;color:inherit"><span class="dot">${x.id===S.fase?'●':''}</span><span><b>${esc(x.t)}</b><small>${esc(x.e)}${x.id===S.fase?' · du er her':''}</small></span></a></li>`).join('');
   // dagbok
@@ -579,11 +634,15 @@ function renderMod(){
   const m=mod(modOpen);if(!m){$('modBody').innerHTML='<p>Fant ikke økten.</p>';return}
   const mm=META[m.n];
   const canRead=tts&&S.voice&&/^>/m.test(m.md);
-  $('modBody').innerHTML=`<div class="eyebrow">${esc(mm.kind)} · ${esc(mm.min)}</div><h1>${esc(SHORT_TITLE[m.n])}</h1><p class="note">${esc(m.title)}</p>
+  const fav=S.fav.includes(m.n);
+  $('modBody').innerHTML=`<div class="modhero"><div class="art">${art(m.n)}</div><button class="favbtn" id="favBtn" aria-pressed="${fav}" aria-label="${fav?'Fjern fra favoritter':'Legg til i favoritter'}">${HEART}</button></div>
+  <div class="eyebrow">${esc(SPOR_NAVN[mm.s])} · ${esc(mm.kind)} · ${esc(mm.min)}</div><h1>${esc(SHORT_TITLE[m.n])}</h1>${m.title?`<p class="note">${esc(m.title)}</p>`:''}
   <div class="row" style="margin:16px 0 22px">${canRead?`<button class="btn" id="readBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Lytt</button>`:''}${mm.breath?`<button class="btn ${canRead?'ghost':''}" data-breath="${mm.breath}">Pust med sirkelen</button>`:''}</div>
   ${canRead?'<p class="note" style="margin-top:-10px">Midlertidig stemme. Ferdige lydspor med musikk kommer.</p>':''}
   ${mm.write?`<div class="card feature"><label for="modW" class="note">Skriv ned svarene dine</label><div class="field" style="margin-top:8px"><textarea id="modW"></textarea><button class="mic${dict?' ready':''}" data-for="modW" aria-label="Snakk i stedet for å skrive">${MIC}</button></div><div class="live-hint" id="modW-hint"></div><button class="btn" style="margin-top:10px" id="modWSave">Lagre i dagboken</button></div>`:''}
   <div class="md">${md(m.md)}</div>
+  <div class="row" style="margin-top:20px"><button class="btn ${S.done[m.n]?'quiet':''}" id="doneBtn">${S.done[m.n]?CHECK+' Fullført':'Ferdig for nå'}</button></div>
+  ${(()=>{const nx=fase().mods.filter(x=>x!==m.n).slice(0,2);return nx.length?`<div class="sec"><h2>Kanskje også</h2></div><div class="shelf">${nx.map(tile).join('')}</div>`:''})()}
   <div class="card feature" style="margin-top:20px"><p style="margin:0">Kjennes det for tungt akkurat nå? Det er ikke noe du skal klare alene. <a href="#kontakt">Snakk med noen</a>.</p></div>`;
 }
 function renderFase(){
@@ -612,7 +671,8 @@ async function readAloud(){
     if(s.t){try{await tts.speak(s.t,{voice,rate:.85,language:'nb'})}catch(e){if(e?.code==='busy'||e?.code==='rate_limited'){toast('Stemmen er opptatt, prøv igjen');}reading&&stopReading();return}}
     if(s.p&&reading)await wait(s.p*1000);
   }
-  stopReading();
+  if(reading){S.done[m.n]=S.done[m.n]||Date.now();save()}
+  stopReading();render();
 }
 
 // ---------- pustespiller ----------
@@ -666,6 +726,9 @@ function soundOff(){osc.forEach(o=>{try{o.stop()}catch(e){}});osc=[];gain=null}
 
 // ---------- behov (tale/tekst -> forslag) ----------
 const NEED=[
+  [/gravid|venninne|søster|kollega|kunngj|misunn|baby/,13],[/sove|søvn|natt|legge meg/,14],[/spør|mas|familie|svigers|middag|selskap/,15],
+  [/sæd|prøvesvar|mine tall|min skyld|mannlig/,16],[/hjelpe henne|hjelpe ham|støtte|vet ikke hva jeg skal si/,17],[/panikk|skjelv|hjertebank/,18],
+  [/ulik|avstand|krangl|forstår meg ikke/,19],[/kjedelig|bare oss|kjæreste|date|ferie/,20],[/time|kontroll|lege|klinikk|ultralyd/,21],[/negativ|mistet|tap|spontanabort|ble ikke/,22],
   [/sov|søvn|natt|våken|sliten|trøtt|hvile/,1],[/uro|angst|panikk|stress|hjerte|puste|nervøs|redd/,5],
   [/tank|kvern|grubl|bekymr|hode/,3],[/skyld|skam|dårlig|ikke god|feil|lei meg|trist|gråt|sorg/,4],
   [/alene|ingen ser|mann|sterk|skjul/,9],[/kontroll|planl|vet ikke|uavklart|usikker/,8],
@@ -763,6 +826,8 @@ document.addEventListener('click',e=>{
   else if(t.id==='pDone'){logPlayer();closePlayer();toast('Økten er lagret i dagboken')}
   else if(t.id==='pClose')closePlayer();
   else if(t.id==='readBtn')readAloud();
+  else if(t.id==='favBtn'){const n=modOpen;S.fav=S.fav.includes(n)?S.fav.filter(x=>x!==n):[...S.fav,n];save();render();toast(S.fav.includes(n)?'Lagt til i favoritter':'Fjernet fra favoritter')}
+  else if(t.id==='doneBtn'){const n=modOpen;if(S.done[n])delete S.done[n];else S.done[n]=Date.now();save();render();if(S.done[n])toast('Fint at du tok deg tid til deg selv')}
   else if(t.id==='jNew'){S.prompt++;save();render()}
   else if(t.id==='jSave'){const v=$('jText').value.trim();if(!v){toast('Skriv eller snakk noe først');return}S.journal.push({d:Date.now(),q:PROMPTS[S.prompt%PROMPTS.length],t:v});$('jText').value='';draft='';save();render();toast('Lagret, bare på denne telefonen')}
   else if(t.id==='modWSave'){const v=$('modW').value.trim();if(!v)return;S.journal.push({d:Date.now(),q:SHORT_TITLE[modOpen],t:v});save();$('modW').value='';toast('Lagret i dagboken')}
