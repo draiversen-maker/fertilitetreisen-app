@@ -9,7 +9,7 @@ Appen er et verktøy for egenomsorg og stressmestring. Den er ikke medisinsk uts
 |---|---|
 | `public/` | Nettsiden som publiseres: `index.html` (bygges, ikke rediger direkte), manifest, service worker og ikoner |
 | `src/app.html` | Kildekoden til appen |
-| `src/mods.json` | Tekst og manus til de 12 øktene |
+| `src/okter.md` | Tekst og manus til alle øktene (22). Lett å redigere |
 | `scripts/build.py` | Bygger `public/index.html` fra `src/` |
 | `netlify/functions/` | Serverfunksjoner for Vipps (innlogging, abonnement, stopp, daglige trekk) |
 | `netlify/lib/` | Felles kode for Vipps-kall, innlogget økt og lagring |
